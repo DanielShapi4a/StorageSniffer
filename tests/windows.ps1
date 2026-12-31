@@ -7,7 +7,7 @@ $letter = 'S'
 function Diskpart($lines) {
     $f = New-TemporaryFile
     $lines | Set-Content $f -Encoding ascii
-    $out = diskpart /s $f
+    $out = diskpart.exe /s $f
     if ($LASTEXITCODE) { throw ($out -join "`n") }
 }
 Diskpart "create vdisk file=`"$vhd`" maximum=2048 type=expandable", "select vdisk file=`"$vhd`"",
