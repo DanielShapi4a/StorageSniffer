@@ -1,0 +1,9 @@
+[package]
+name = "sniffer-cli"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Runs a scan and prints the result. For tests and speed comparisons."
+
+[dependencies]
+sniffer-scan = { path = "../scan" }
