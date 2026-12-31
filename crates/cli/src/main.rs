@@ -28,7 +28,7 @@ fn show(t: &Tree, id: u32, depth: usize, most: usize) {
         println!(
             "{:indent$}{:>9.2} GB  {}",
             "",
-            t.disk(c) as f64 / 1e9,
+            t.disk(c) as f64 / (1u64 << 30) as f64,
             t.name(c),
             indent = depth * 4
         );

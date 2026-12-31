@@ -1,0 +1,13 @@
+[package]
+name = "sniffer-view"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Turns a finished scan into what the screen shows."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+sniffer-scan = { path = "../scan" }
+
+[dev-dependencies]
+serde_json = "1"

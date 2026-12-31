@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>StorageSniffer</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">StorageSniffer</div>
+  <nav id="drives" aria-label="Drives"></nav>
+  <span id="when" class="quiet"></span>
+  <button id="again" class="button" hidden>Scan again</button>
+</header>
+<main>
+  <section id="empty" class="empty">
+    <div id="ask"><h1>Which drive do you want to look into?</h1><div id="choices"></div><p class="quiet">Scanning only reads. Nothing on the drive is changed.</p></div>
+    <div id="busy" hidden>
+      <h1 id="busy-title"></h1>
+      <div class="meter" role="progressbar" aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100"><div id="meter"></div></div>
+      <p id="busy-note" class="quiet" aria-live="off"></p>
+      <button id="stop" class="button">Stop</button>
+    </div>
+    <div id="failed" hidden><h1>The scan didn't finish</h1><p id="failed-why"></p><button id="retry" class="button strong">Try again</button></div>
+  </section>
+  <div id="result" hidden>
+    <div class="top"><h1 id="headline"></h1><p id="subline" class="quiet"></p></div>
+    <section class="card" aria-label="Space on the drive"><div id="usage" class="usage" aria-hidden="true"></div><div id="usage-key" class="key"></div></section>
+    <section class="fills">
+      <div class="bar">
+        <h2 id="fills-title">What fills the drive</h2>
+        <nav id="crumbs" aria-label="Folder"></nav>
+        <div class="switch" role="group" aria-label="View"><button id="as-bars" aria-pressed="true">Bars</button><button id="as-map" aria-pressed="false">Map</button></div>
+      </div>
+      <div id="bars" class="list"></div>
+      <div id="map" class="map" hidden><canvas id="canvas" tabindex="0" role="img" aria-label="Map of the largest files and folders. The Bars view has the same information as a list."></canvas><div id="tip" hidden></div></div>
+      <div id="about" class="about" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<dialog id="unread"><h2>What couldn't be read</h2><p class="quiet">These aren't in the totals. Windows usually keeps them closed to every program.</p><div id="unread-list"></div><form method="dialog"><button class="button strong">Close</button></form></dialog>
+</body>
+</html>

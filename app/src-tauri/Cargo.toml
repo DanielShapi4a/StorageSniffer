@@ -1,0 +1,15 @@
+[package]
+name = "storagesniffer"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Shows what fills a drive"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+sniffer-scan = { path = "../../crates/scan" }
+sniffer-view = { path = "../../crates/view" }
+tauri = { version = "2.13", features = [] }

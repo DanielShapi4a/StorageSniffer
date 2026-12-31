@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/scan", "crates/cli"]
+members = ["crates/scan", "crates/view", "crates/cli", "app/src-tauri"]
+# The app window needs system libraries that the scanner does not.
+default-members = ["crates/scan", "crates/view", "crates/cli"]
 
 [workspace.package]
 version = "0.1.0"
