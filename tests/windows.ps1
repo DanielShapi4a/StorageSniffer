@@ -31,7 +31,7 @@ try {
     compact /c "$r\packed" | Out-Null
     [IO.File]::WriteAllBytes("$r\packed\zeros.bin", [byte[]]::new(5000000))
     Copy-Item "$env:WINDIR\System32\shell32.dll" "$r\wof\shell32.dll"
-    compact /c /exe:lzx "$r\wof\shell32.dll" | Out-Null
+    compact /c /exe:lzx "$r\wof\shell32.dll"
     fsutil file createnew "$r\sparse.bin" 100000000 | Out-Null
     fsutil sparse setflag "$r\sparse.bin"; fsutil sparse setrange "$r\sparse.bin" 0 99999744 | Out-Null
     [IO.File]::WriteAllBytes("$r\stream.txt", [byte[]]::new(100))
@@ -47,7 +47,13 @@ try {
     Write-VolumeCache $letter
 
     $volume = Get-Volume $letter
-    $usedNow = $volume.Size - $volume.SizeRemaining
+    # Windows also counts space that NTFS only keeps in reserve. No file has it, so no scan finds it.
+    $info = fsutil fsinfo ntfsinfo $r
+    $info
+    $reserved = ($info | Select-String 'Total Reserved Clusters\s*:\s*([\d,]+)').Matches[0].Groups[1].Value -replace ','
+    $usedNow = $volume.Size - $volume.SizeRemaining - [long]$reserved * 4096
+    "used without the reserve: $usedNow"
+    fsutil file layout "$r\wof\shell32.dll"
     foreach ($method in 'index', 'walk') {
         "--- $method"
         & $cli $r "--$method"
@@ -69,6 +75,7 @@ try {
         if ($method -eq 'index') {
             Check 'index hidden stream counted' $true ($got['stream.txt'][1] -ge 3000000)
             $dll = $got['wof/shell32.dll']
+            "compact file: length $($dll[0]), on disk $($dll[1])"
             Check 'index compact file takes less than its length' $true ($dll[1] -gt 0 -and $dll[1] -lt $dll[0])
             $total = [long]((& $cli $r --index | Select-String '^on disk\s+(\d+)').Matches[0].Groups[1].Value)
             Check 'index total equals used space, within 1 MB' $true ([Math]::Abs($total - $usedNow) -lt 1MB)
