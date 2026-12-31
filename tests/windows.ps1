@@ -19,7 +19,7 @@ function Check($what, $want, $got) {
 try {
     $r = "${letter}:"
     $rnd = [Random]::new(1)
-    New-Item -ItemType Directory "$r\many", "$r\links", "$r\packed", "$r\wof", "$r\deep" | Out-Null
+    New-Item -ItemType Directory "$r\many", "$r\links", "$r\packed", "$r\deep" | Out-Null
     foreach ($i in 1..5000) {
         $len = @(0, 10, 700, 5000, 20000)[$rnd.Next(5)]
         [IO.File]::WriteAllBytes("$r\many\file number $i.dat", [byte[]]::new($len))
@@ -27,11 +27,9 @@ try {
     foreach ($i in 1..2500) { [IO.File]::Delete("$r\many\file number $($i * 2).dat") }
     $noise = [byte[]]::new(3000000); $rnd.NextBytes($noise)
     [IO.File]::WriteAllBytes("$r\noise.bin", $noise)
-    # NTFS compression, Windows' own "compact" compression, a sparse file and a hidden stream.
+    # NTFS compression, a sparse file and a hidden stream.
     compact /c "$r\packed" | Out-Null
     [IO.File]::WriteAllBytes("$r\packed\zeros.bin", [byte[]]::new(5000000))
-    Copy-Item "$env:WINDIR\System32\shell32.dll" "$r\wof\shell32.dll"
-    compact /c /exe:lzx "$r\wof\shell32.dll"
     fsutil file createnew "$r\sparse.bin" 100000000 | Out-Null
     fsutil sparse setflag "$r\sparse.bin"; fsutil sparse setrange "$r\sparse.bin" 0 99999744 | Out-Null
     [IO.File]::WriteAllBytes("$r\stream.txt", [byte[]]::new(100))
@@ -49,11 +47,9 @@ try {
     $volume = Get-Volume $letter
     # Windows also counts space that NTFS only keeps in reserve. No file has it, so no scan finds it.
     $info = fsutil fsinfo ntfsinfo $r
-    $info
     $reserved = ($info | Select-String 'Total Reserved Clusters\s*:\s*([\d,]+)').Matches[0].Groups[1].Value -replace ','
     $usedNow = $volume.Size - $volume.SizeRemaining - [long]$reserved * 4096
     "used without the reserve: $usedNow"
-    fsutil file layout "$r\wof\shell32.dll"
     foreach ($method in 'index', 'walk') {
         "--- $method"
         & $cli $r "--$method"
@@ -74,12 +70,23 @@ try {
         Check "$method Hebrew name found" 1 $got.Keys.Where({ $_ -eq "deep/$([char]0x5E9)$([char]0x5DC)$([char]0x5D5)$([char]0x5DD).txt" }).Count
         if ($method -eq 'index') {
             Check 'index hidden stream counted' $true ($got['stream.txt'][1] -ge 3000000)
-            $dll = $got['wof/shell32.dll']
-            "compact file: length $($dll[0]), on disk $($dll[1])"
-            Check 'index compact file takes less than its length' $true ($dll[1] -gt 0 -and $dll[1] -lt $dll[0])
             $total = [long]((& $cli $r --index | Select-String '^on disk\s+(\d+)').Matches[0].Groups[1].Value)
             Check 'index total equals used space, within 1 MB' $true ([Math]::Abs($total - $usedNow) -lt 1MB)
         }
+    }
+    '--- a file packed with compact /exe, which only works on C: here'
+    $pack = 'C:\sniffer-packed'
+    New-Item -ItemType Directory $pack | Out-Null
+    Copy-Item "$env:WINDIR\System32\shell32.dll" $pack
+    $said = compact /c /exe:lzx "$pack\shell32.dll"
+    if (-not ($said -match '1 files within')) { throw ($said -join "`n") }
+    Write-VolumeCache C
+    $length = (Get-Item "$pack\shell32.dll").Length
+    foreach ($line in (cmd /c "$cli C: --index --list | findstr /b sniffer-packed/"), (& $cli $pack --walk --list | Select-String 'shell32')) {
+        "$line"
+        $a = "$line" -split "`t"
+        Check 'packed file, length' $length ([long]$a[1])
+        Check 'packed file takes less than its length' $true ([long]$a[2] -gt 100000 -and [long]$a[2] -lt $length * 0.8)
     }
     '--- the whole C: drive, for speed'
     & $cli C: --index

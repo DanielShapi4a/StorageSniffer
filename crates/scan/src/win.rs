@@ -195,7 +195,10 @@ fn item(folder: &Path, e: &FILE_ID_BOTH_DIR_INFO, units: &[u16]) -> Item {
     // For these entries the field holds the kind of link. Bit 29: a stand-in for another path.
     let link = has(FILE_ATTRIBUTE_REPARSE_POINT) && e.EaSize & 0x2000_0000 != 0;
     let mut disk = e.AllocationSize as u64;
-    if !dir && has(FILE_ATTRIBUTE_COMPRESSED | FILE_ATTRIBUTE_SPARSE_FILE) {
+    // Files packed with `compact /exe` have no attribute for it, and the listing leaves out their
+    // packed contents. Files that are only in the cloud really take nothing.
+    let packed = disk < e.EndOfFile as u64 && !has(FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS);
+    if !dir && (packed || has(FILE_ATTRIBUTE_COMPRESSED | FILE_ATTRIBUTE_SPARSE_FILE)) {
         let name = wide(folder.join(&raw));
         let mut high = 0;
         // SAFETY: `name` ends with a zero.
